@@ -1,0 +1,548 @@
+// AURORA - AI WELLNESS COMPANION APP
+// Complete React Source Code
+// Created by: Ancilla Mackrill
+// Contact: 060 761 5081 | ancillamackrill60@gmail.com
+
+import React, { useState, useEffect } from 'react';
+import { Home, MessageCircle, Heart, BookOpen, Send, LogOut, Sparkles, Brain, Zap, Moon, Sun, Target, Lightbulb, Award } from 'lucide-react';
+
+const EMOTIONS = {
+  JOY: {
+    primary: { emoji: '😊', color: 'from-yellow-400 to-orange-400', text: 'Joyful' },
+    variants: [
+      { emoji: '🎉', text: 'Ecstatic', intensity: 5 },
+      { emoji: '😄', text: 'Happy', intensity: 4 },
+      { emoji: '😌', text: 'Content', intensity: 3 }
+    ]
+  },
+  SADNESS: {
+    primary: { emoji: '😢', color: 'from-blue-400 to-purple-400', text: 'Sad' },
+    variants: [
+      { emoji: '😭', text: 'Devastated', intensity: 5 },
+      { emoji: '😢', text: 'Crying', intensity: 4 },
+      { emoji: '😔', text: 'Melancholy', intensity: 3 }
+    ]
+  },
+  ANXIETY: {
+    primary: { emoji: '😰', color: 'from-red-400 to-pink-400', text: 'Anxious' },
+    variants: [
+      { emoji: '😱', text: 'Panicked', intensity: 5 },
+      { emoji: '😰', text: 'Anxious', intensity: 4 },
+      { emoji: '😟', text: 'Worried', intensity: 3 }
+    ]
+  },
+  CALM: {
+    primary: { emoji: '🧘', color: 'from-green-400 to-teal-400', text: 'Peaceful' },
+    variants: [
+      { emoji: '🧘', text: 'Zen', intensity: 5 },
+      { emoji: '😌', text: 'Serene', intensity: 4 },
+      { emoji: '🤗', text: 'Relaxed', intensity: 3 }
+    ]
+  }
+};
+
+const AI_RESPONSES = [
+  "I'm here to listen. Tell me more about how you're feeling.",
+  "That sounds important. How are you coping with this?",
+  "Thank you for sharing that with me. Your feelings are valid.",
+  "What usually helps you when you feel this way?",
+  "I hear you. Sometimes it helps to take things one step at a time.",
+  "You're being brave by talking about this. How can I support you?",
+  "That must be difficult. Remember that it's okay to not be okay.",
+  "I appreciate you opening up. What's one small thing that might help right now?"
+];
+
+const MOTIVATIONAL_MESSAGES = [
+  "Every day is a fresh start on your wellness journey. 🌅",
+  "Remember, progress isn't linear - you're doing better than you think. 💪",
+  "Taking time for your mental health is an act of courage. 🌟",
+  "Small steps every day lead to big changes. Keep going! 🚀",
+  "Your commitment to self-care is inspiring. Today is full of possibilities. ✨",
+  "Be kind to yourself today - you deserve compassion and care. 💙",
+  "You're stronger than your struggles. Let's make today count! 🌈",
+  "Growth happens in the uncomfortable moments. You've got this! 🌱",
+  "Your feelings are valid, and you're not alone in this journey. 🤗",
+  "Celebrate the small wins today - they all add up to something beautiful. 🎉"
+];
+
+export default function AuroraApp() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [currentTab, setCurrentTab] = useState(0);
+  const [moodHistory, setMoodHistory] = useState([]);
+  const [journalEntries, setJournalEntries] = useState([]);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [streakCount, setStreakCount] = useState(0);
+  const [insights, setInsights] = useState([]);
+  const [currentTheme, setCurrentTheme] = useState('light');
+
+  useEffect(() => {
+    const savedData = localStorage.getItem('auroraData');
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData);
+        if (data.userName) {
+          setCurrentUser(data.userName);
+          setMoodHistory(data.moodHistory || []);
+          setJournalEntries(data.journalEntries || []);
+          setChatMessages(data.chatMessages || []);
+          setGoals(data.goals || []);
+          setStreakCount(data.streakCount || 0);
+          setInsights(data.insights || []);
+          setCurrentTheme(data.theme || 'light');
+        }
+      } catch (e) {
+        console.error('Error loading data:', e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (currentUser) {
+      const dataToSave = {
+        userName: currentUser,
+        pin: localStorage.getItem('auroraData') ? JSON.parse(localStorage.getItem('auroraData')).pin : '',
+        moodHistory,
+        journalEntries,
+        chatMessages,
+        goals,
+        streakCount,
+        insights,
+        theme: currentTheme
+      };
+      localStorage.setItem('auroraData', JSON.stringify(dataToSave));
+    }
+  }, [currentUser, moodHistory, journalEntries, chatMessages, goals, streakCount, insights, currentTheme]);
+
+  const handleLogin = (name, pin) => {
+    setCurrentUser(name);
+    
+    const savedData = localStorage.getItem('auroraData');
+    let existingData = {};
+    if (savedData) {
+      try {
+        existingData = JSON.parse(savedData);
+      } catch (e) {
+        existingData = {};
+      }
+    }
+    
+    existingData.pin = pin;
+    existingData.userName = name;
+    localStorage.setItem('auroraData', JSON.stringify(existingData));
+    
+    const randomMessage = MOTIVATIONAL_MESSAGES[Math.floor(Math.random() * MOTIVATIONAL_MESSAGES.length)];
+    setInsights([{ text: `Welcome back, ${name}! ${randomMessage}`, date: new Date().toISOString() }]);
+  };
+
+  const doLogout = () => {
+    setCurrentUser(null);
+  };
+
+  if (!currentUser) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
+
+  const isDark = currentTheme === 'dark';
+
+  return (
+    <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gradient-to-br from-purple-50 via-white to-blue-50'} flex flex-col`}>
+      <Header 
+        isDark={isDark} 
+        currentTheme={currentTheme} 
+        setCurrentTheme={setCurrentTheme}
+      />
+      
+      <main className="flex-1 max-w-md mx-auto w-full overflow-y-auto">
+        {currentTab === 0 && (
+          <HomeScreen 
+            userName={currentUser}
+            moodHistory={moodHistory}
+            insights={insights}
+            streakCount={streakCount}
+            onTabChange={setCurrentTab}
+            isDark={isDark}
+            onLogout={doLogout}
+          />
+        )}
+        {currentTab === 1 && (
+          <ChatScreen messages={chatMessages} setMessages={setChatMessages} />
+        )}
+        {currentTab === 2 && (
+          <EmotionScreen 
+            moodHistory={moodHistory}
+            setMoodHistory={setMoodHistory}
+            setInsights={setInsights}
+            setStreakCount={setStreakCount}
+          />
+        )}
+        {currentTab === 3 && (
+          <JournalScreen journalEntries={journalEntries} setJournalEntries={setJournalEntries} />
+        )}
+        {currentTab === 4 && (
+          <GoalsScreen goals={goals} setGoals={setGoals} />
+        )}
+      </main>
+
+      <Navigation currentTab={currentTab} setCurrentTab={setCurrentTab} isDark={isDark} />
+    </div>
+  );
+}
+
+function LoginScreen({ onLogin }) {
+  const [name, setName] = useState('');
+  const [pin, setPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isReturningUser, setIsReturningUser] = useState(false);
+
+  const checkIfUserExists = (username) => {
+    const savedData = localStorage.getItem('auroraData');
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData);
+        return data.userName && data.userName.toLowerCase() === username.toLowerCase();
+      } catch (e) {
+        return false;
+      }
+    }
+    return false;
+  };
+
+  const handleNameSubmit = () => {
+    if (!name.trim()) {
+      setError('Please enter your name');
+      return;
+    }
+    
+    const userExists = checkIfUserExists(name.trim());
+    setIsReturningUser(userExists);
+    setError('');
+  };
+
+  const handlePinSubmit = () => {
+    if (!pin || pin.length !== 4) {
+      setError('Please enter a 4-digit PIN');
+      return;
+    }
+
+    if (!isReturningUser && (!confirmPin || confirmPin.length !== 4)) {
+      setError('Please confirm your 4-digit PIN');
+      return;
+    }
+
+    if (!isReturningUser && pin !== confirmPin) {
+      setError('PINs do not match');
+      return;
+    }
+
+    if (isReturningUser) {
+      const savedData = localStorage.getItem('auroraData');
+      if (savedData) {
+        try {
+          const data = JSON.parse(savedData);
+          if (data.pin !== pin) {
+            setError('Incorrect PIN. Please try again.');
+            return;
+          }
+        } catch (e) {
+          setError('Error verifying PIN');
+          return;
+        }
+      }
+    }
+
+    setError('');
+    setIsLoading(true);
+    
+    setTimeout(() => {
+      setIsLoading(false);
+      onLogin(name.trim(), pin);
+    }, 1500);
+  };
+
+  const handleBack = () => {
+    setName('');
+    setPin('');
+    setConfirmPin('');
+    setError('');
+    setIsReturningUser(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
+      <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl p-8 w-full max-w-sm border border-white/20">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 bg-gradient-to-r from-purple-400 to-pink-400 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <Sparkles size={32} className="text-white" />
+          </div>
+          <h1 className="text-3xl font-bold text-white mb-2">Aurora</h1>
+          <p className="text-purple-200">Your AI wellness companion</p>
+        </div>
+        
+        {!isLoading ? (
+          <div>
+            {!name ? (
+              <div>
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-purple-200 mb-2">
+                    What should I call you?
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleNameSubmit()}
+                    placeholder="Enter your name"
+                    className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 text-white placeholder-purple-200"
+                  />
+                  {error && <p className="text-red-300 text-sm mt-2">{error}</p>}
+                </div>
+                
+                <button
+                  onClick={handleNameSubmit}
+                  className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all font-medium shadow-lg"
+                >
+                  Continue
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button
+                  onClick={handleBack}
+                  className="text-purple-200 text-sm mb-4 hover:text-white"
+                >
+                  ← Change name
+                </button>
+                
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-purple-200 mb-2">
+                    {isReturningUser ? `Welcome back, ${name}!` : `Hi ${name}! Create your PIN`}
+                  </label>
+                  <p className="text-xs text-purple-300 mb-3">
+                    {isReturningUser ? 'Enter your 4-digit PIN to continue' : 'Create a 4-digit PIN to secure your account'}
+                  </p>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength="4"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                    onKeyPress={(e) => e.key === 'Enter' && (isReturningUser || confirmPin) && handlePinSubmit()}
+                    placeholder="Enter 4-digit PIN"
+                    className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 text-white placeholder-purple-200 text-center text-2xl tracking-widest"
+                  />
+                  
+                  {!isReturningUser && (
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength="4"
+                      value={confirmPin}
+                      onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
+                      onKeyPress={(e) => e.key === 'Enter' && handlePinSubmit()}
+                      placeholder="Confirm PIN"
+                      className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 text-white placeholder-purple-200 text-center text-2xl tracking-widest mt-3"
+                    />
+                  )}
+                  
+                  {error && <p className="text-red-300 text-sm mt-2">{error}</p>}
+                </div>
+                
+                <button
+                  onClick={handlePinSubmit}
+                  className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all font-medium shadow-lg"
+                >
+                  {isReturningUser ? 'Log In' : 'Create Account'}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="text-center">
+            <div className="w-12 h-12 border-4 border-purple-300 border-t-purple-600 rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-white mb-2">Initializing Aurora...</p>
+            <p className="text-purple-200 text-sm">Setting up your wellness space</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Header({ isDark, currentTheme, setCurrentTheme }) {
+  return (
+    <header className={`${isDark ? 'bg-gray-800/80' : 'bg-white/80'} backdrop-blur-md shadow-lg border-b ${isDark ? 'border-gray-700' : 'border-white/20'}`}>
+      <div className="max-w-md mx-auto px-4 py-4 flex justify-between items-center">
+        <div className="flex items-center">
+          <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg flex items-center justify-center mr-3">
+            <Sparkles size={16} className="text-white" />
+          </div>
+          <h1 className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+            Aurora
+          </h1>
+        </div>
+        <div className="flex items-center">
+          <button
+            onClick={() => setCurrentTheme(isDark ? 'light' : 'dark')}
+            className={`p-2 rounded-lg ${isDark ? 'bg-gray-700 text-yellow-400' : 'bg-purple-100 text-purple-600'} transition-all`}
+          >
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Navigation({ currentTab, setCurrentTab, isDark }) {
+  const tabs = [
+    { icon: Home, label: 'Home' },
+    { icon: Brain, label: 'Chat' },
+    { icon: Heart, label: 'Mood' },
+    { icon: BookOpen, label: 'Journal' },
+    { icon: Target, label: 'Goals' }
+  ];
+
+  return (
+    <nav className={`${isDark ? 'bg-gray-800/90' : 'bg-white/90'} backdrop-blur-md border-t ${isDark ? 'border-gray-700' : 'border-white/20'} shadow-2xl`}>
+      <div className="max-w-md mx-auto flex">
+        {tabs.map((tab, index) => {
+          const Icon = tab.icon;
+          const isActive = currentTab === index;
+          return (
+            <button
+              key={index}
+              onClick={() => setCurrentTab(index)}
+              className={`flex-1 py-3 transition-all ${
+                isActive ? 'text-purple-600' : `${isDark ? 'text-gray-400' : 'text-gray-600'}`
+              }`}
+            >
+              <Icon size={22} className="mx-auto mb-1" />
+              <span className="text-xs font-medium">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function HomeScreen({ userName, moodHistory, insights, streakCount, onTabChange, isDark, onLogout }) {
+  const getWellnessScore = () => {
+    if (moodHistory.length === 0) return 0;
+    const recent = moodHistory.slice(-7);
+    const avg = recent.reduce((sum, m) => sum + (m.variant?.intensity || 3), 0) / recent.length;
+    return Math.round((avg / 5) * 100);
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className={`${isDark ? 'bg-gray-800/50' : 'bg-white/80'} backdrop-blur-md rounded-2xl p-6 shadow-lg`}>
+        <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'} mb-1`}>
+          Hello, {userName} 👋
+        </h2>
+        <p className={`${isDark ? 'text-gray-300' : 'text-gray-600'} mb-4`}>
+          How are you feeling today?
+        </p>
+        
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-gradient-to-r from-purple-100 to-pink-100 rounded-xl p-3">
+            <div className="flex items-center justify-between">
+              <Award size={20} className="text-purple-600" />
+              <span className="text-xs text-purple-700">Streak</span>
+            </div>
+            <p className="text-xl font-bold text-purple-800">{streakCount} days</p>
+          </div>
+          <div className="bg-gradient-to-r from-green-100 to-teal-100 rounded-xl p-3">
+            <div className="flex items-center justify-between">
+              <Zap size={20} className="text-green-600" />
+              <span className="text-xs text-green-700">Wellness</span>
+            </div>
+            <p className="text-xl font-bold text-green-800">{getWellnessScore()}%</p>
+          </div>
+        </div>
+      </div>
+
+      {insights.length > 0 && (
+        <div className={`${isDark ? 'bg-gray-800/50' : 'bg-white/80'} backdrop-blur-md rounded-2xl p-6 shadow-lg`}>
+          <div className="flex items-center mb-4">
+            <Lightbulb size={20} className="text-yellow-500 mr-2" />
+            <h3 className={`font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>AI Insights</h3>
+          </div>
+          <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg p-4 border-l-4 border-yellow-400">
+            <p className="text-sm text-gray-800">{insights[insights.length - 1]?.text}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4">
+        <button onClick={() => onTabChange(1)} className="bg-white/80 rounded-xl p-4 shadow-lg hover:scale-105 transition-all">
+          <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-lg flex items-center justify-center mb-3">
+            <Brain size={20} className="text-white" />
+          </div>
+          <h4 className="font-semibold text-sm">AI Chat</h4>
+        </button>
+        <button onClick={() => onTabChange(2)} className="bg-white/80 rounded-xl p-4 shadow-lg hover:scale-105 transition-all">
+          <div className="w-10 h-10 bg-gradient-to-r from-pink-500 to-rose-500 rounded-lg flex items-center justify-center mb-3">
+            <Heart size={20} className="text-white" />
+          </div>
+          <h4 className="font-semibold text-sm">Emotions</h4>
+        </button>
+        <button onClick={() => onTabChange(3)} className="bg-white/80 rounded-xl p-4 shadow-lg hover:scale-105 transition-all">
+          <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-emerald-500 rounded-lg flex items-center justify-center mb-3">
+            <BookOpen size={20} className="text-white" />
+          </div>
+          <h4 className="font-semibold text-sm">Journal</h4>
+        </button>
+        <button onClick={() => onTabChange(4)} className="bg-white/80 rounded-xl p-4 shadow-lg hover:scale-105 transition-all">
+          <div className="w-10 h-10 bg-gradient-to-r from-orange-500 to-amber-500 rounded-lg flex items-center justify-center mb-3">
+            <Target size={20} className="text-white" />
+          </div>
+          <h4 className="font-semibold text-sm">Goals</h4>
+        </button>
+      </div>
+
+      <button
+        onClick={onLogout}
+        className="w-full bg-red-600 text-white py-4 rounded-lg font-bold hover:bg-red-700 transition-all"
+      >
+        🚪 Log Out
+      </button>
+    </div>
+  );
+}
+
+function ChatScreen({ messages, setMessages }) {
+  const [inputText, setInputText] = useState('');
+
+  const handleSend = () => {
+    if (inputText.trim()) {
+      const userMsg = { text: inputText.trim(), isUser: true, timestamp: Date.now() };
+      setMessages(prev => [...prev, userMsg]);
+      setInputText('');
+      
+      setTimeout(() => {
+        const botMsg = { 
+          text: AI_RESPONSES[Math.floor(Math.random() * AI_RESPONSES.length)], 
+          isUser: false, 
+          timestamp: Date.now() 
+        };
+        setMessages(prev => [...prev, botMsg]);
+      }, 1000);
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="p-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white">
+        <h3 className="font-bold text-lg">🌅 Aurora</h3>
+        <p className="text-xs opacity-90">Your empathetic AI companion</p>
+      </div>
+
+      <div className="flex-1 p-4 overflow-y-auto">
+        {messages.length === 0 ? (
+          <div className="text-center text-gray-500 mt-8">
+            <MessageCircle size={48} className="mx-auto mb-4 text-gray-400" />
+            <p>
